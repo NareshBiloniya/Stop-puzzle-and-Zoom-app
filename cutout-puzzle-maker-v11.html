@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cutout Puzzle Maker</title>
+<style>
+:root{--bg:#eef0f7;--card:#fff;--ink:#1b1d3a;--line:#c9cde3;--go:#4b3df0;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#14152b;--card:#1f2140;--ink:#eef0ff;--line:#3a3d68;--go:#8a7dff}}
+*{box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding-bottom:40vh}body{overflow-anchor:none}h1{font-size:22px;margin:4px 0 10px}
+button,select,input,.dl{font:inherit;color:inherit}
+button,select,.dl{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+button.on,button.main{background:var(--go);border-color:var(--go);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pv{position:sticky;top:0;z-index:2;background:var(--bg);padding:4px 0}
+.pv canvas{max-height:46vh}.small .pv canvas{max-height:25vh}.pv .row{margin:6px 0}.pv button{padding:6px 10px}.pv label,.pv p{margin:4px 0}
+.pv.full{position:fixed;inset:0;z-index:9;overflow:auto;padding:12px}.pv.full canvas{max-height:calc(100vh - 210px)}
+@media(min-width:760px){.cols{display:grid;gap:16px;grid-template-columns:1fr 1fr;align-items:start}}
+details{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:0 12px;margin:8px 0}summary{padding:12px 0;font-weight:600;cursor:pointer}
+.step{display:flex;gap:6px;margin-top:3px}.step input{text-align:center;background:var(--bg);border:1.5px solid var(--line);border-radius:8px;min-width:0}.step button{width:52px;font-size:20px}
+#bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}#fill{height:100%;width:0;background:var(--go)}
+label{display:block;margin:8px 0}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.three input{height:34px}
+label:not(.open):not(.pane *)>input[type=range]{display:none}.tabs{display:flex;gap:4px;margin:8px 0}.tabs button{flex:1;padding:8px 0!important;font-size:12px}.tabs .sel{outline:2px solid #4b3ff0}
+#pin{position:sticky;top:52px;z-index:4;background:var(--card);padding:6px 0}#pin canvas{max-height:30vh}#pin #pview{max-height:9vh;margin-bottom:4px}
+label input,label select{display:block;width:100%;margin-top:3px}
+input[type=text]{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:8px}
+canvas{max-width:100%;display:block;margin:auto;touch-action:none;border:1.5px dashed var(--line);border-radius:8px}
+[hidden]{display:none!important}
+.frame{position:relative}.pv .fs{position:absolute;right:6px;bottom:6px;width:40px;height:40px;padding:8px;background:#000a;border:0;color:#fff;border-radius:50%}
+.fs svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;margin:8px 0}#icons button{padding:6px 2px;font-size:11px}
+#icons svg{display:block;width:30px;height:30px;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .step button{width:38px;padding:6px 0;flex:none}.two .step input{width:100%}
+#views{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;cursor:pointer}
+#empty span{background:var(--go);color:#fff;border-radius:10px;padding:14px 22px;font-weight:600}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);margin:0;padding:6px 0;flex-wrap:nowrap}.tabs button{flex:1}
+.pv{top:52px}button:disabled,input:disabled,.off{opacity:.4;cursor:not-allowed}#note{font-weight:600}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}.chips button{padding:6px 0}
+#play{width:52px;height:52px;border-radius:50%;padding:13px;flex:none}#play svg{display:block;width:100%;height:100%;fill:currentColor}
+.hw{position:relative;padding-right:30px}.i{width:24px;height:24px;padding:0!important;border-radius:50%;font:italic 700 14px Georgia,serif;flex:none}.hw>.i{position:absolute;right:0;top:8px}summary .i{float:right}.help{font-size:13px;margin:4px 0;padding:8px;border-left:3px solid var(--go);background:var(--bg);font-weight:400;clear:both}
+#wave{width:100%;touch-action:none}
+.nud{float:right;display:flex;align-items:center;gap:2px}.nud button{width:30px;height:28px;padding:0!important;font-size:18px}.nud b{min-width:34px;text-align:center;font-size:13px}input[type=range]{clear:both}
+#chips{display:flex;flex-wrap:nowrap;gap:4px}#chips button{flex:1;min-width:0;padding:7px 0;font-size:13px}
+</style><style>
+.tabs{position:static}.nav.tabs{position:sticky}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.kinds button{padding:14px 6px;font-weight:600}
+#mt{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}#mt button{padding:9px 0;font-size:12px;white-space:nowrap}
+body.p2{padding:8px}.p2 main{padding:0}.p2 h1{display:none}
+#puzzle:not([hidden]){display:flex;flex-direction:column;height:calc(100dvh - 68px)}
+#puzzle .pv{position:static;flex:none}#side{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:24px}
+#puzzle .pv canvas{max-height:40dvh}#puzzle.obj .pv canvas{max-height:22dvh}
+#puzzle .pv.full{position:fixed}#puzzle .pv.full canvas{max-height:calc(100dvh - 90px)}.full #mt{display:none}
+#puzzle .frame #play{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);opacity:.9}
+#puzzle .frame #rec{position:absolute;left:4px;bottom:6px;padding:8px 10px;font-size:13px}
+#time,#msg{margin:2px 0;font-size:12px;text-align:center}#msg:empty{display:none}#out{justify-content:center;margin:2px 0}
+@media(min-width:760px){#puzzle:not([hidden]){display:grid;grid-template-rows:100%}#puzzle .pv canvas,#puzzle.obj .pv canvas{max-height:calc(100dvh - 200px)}}
+#pin{top:0}#pin #pview{max-height:6vh}#pin canvas{max-height:18vh}#pin button{display:block;margin:6px auto 0}
+@media(max-height:560px){#pin{position:static}}
+.need{display:inline-block;cursor:not-allowed}div.need{display:block}.need *{pointer-events:none;opacity:.5}
+#toast{position:fixed;left:12px;right:12px;bottom:16px;z-index:20;background:#1b1d3a;color:#fff;padding:12px;border-radius:10px;text-align:center}
+</style><style>
+label:has(>#line){display:flex;align-items:center;justify-content:space-between;gap:8px}label #line{width:56px;margin:0}
+#work{display:flex;gap:6px;align-items:flex-start}#work .frame{flex:1;min-width:0}
+#rail{display:flex;flex-direction:column;gap:4px;width:52px;flex:none}#rail button{width:52px;padding:4px 0;font-size:11px;line-height:1.25}
+#rail .need{display:block}.pv #rail .fs{position:static;width:52px;height:38px;border-radius:8px}
+.pv.full{display:flex;align-items:center;justify-content:center}.pv.full>*:not(#work):not(.frame){display:none!important}
+.pv.full #work{width:100%;align-items:center}.pv.full canvas{pointer-events:none;max-height:calc(100dvh - 30px)!important}#stage{pointer-events:auto!important}
+.pv.full #rail>*:not(.fs){display:none}.pv.full #rec,.pv.full #time,.pv.full .badge{display:none}
+.badge{position:absolute;left:4px;top:4px;background:#000a;color:#fff;border-radius:6px;padding:2px 7px;font-size:12px;pointer-events:none}
+#puzzle .frame #time{position:absolute;left:2px;bottom:0;margin:0}#puzzle .frame #rec{bottom:26px}
+#puzzle.obj .pv .frame,#puzzle.obj #bar,#puzzle.obj #msg{display:none}
+#pin{display:flex;gap:6px;align-items:flex-start}#pin>div{flex:1;min-width:0;position:relative}#pin canvas{max-height:30vh}#pin #pview{max-height:7vh}#pin>button{margin:0;width:44px;padding:10px 0;flex:none}
+.ok{background:#178a46!important;border-color:#178a46!important;color:#fff}.nud .ok,.nud .no{margin-left:3px}
+.bar{display:flex;gap:6px;overflow-x:auto;margin:4px 0 8px;padding-bottom:3px}.bar button{flex:none;padding:6px 10px;font-size:12px;text-align:center}.bar b{display:block;font-size:19px;line-height:1.2}
+</style><style>
+.nud .act{display:inline-flex}.act .ok,.act .no{width:30px;height:28px;padding:0!important;margin-left:4px}
+.act [hidden]{display:inline-block!important;visibility:hidden}span.act{display:flex;justify-content:flex-end}.pane span.act{margin-top:8px}
+#work2{display:flex;gap:6px;align-items:flex-start}#work2 .frame{flex:1;min-width:0}
+#work2 #mt{display:flex;flex-direction:column;width:62px;margin:0;flex:none}#mt button{font-size:10px!important;white-space:normal!important;padding:5px 0!important}
+#mt b,.sub b,#acts b{display:block;font-size:17px;line-height:1.3}
+#tools{display:flex;flex-direction:column;align-items:center;gap:8px;width:58px;flex:none}
+#puzzle #tools #rec{position:static;width:58px;padding:9px 0;font-size:13px;font-weight:700;background:var(--go);border-color:var(--go);color:#fff}
+#puzzle #tools .fs{position:static}
+#puzzle.obj #work2,#puzzle.obj #work2 #mt{flex-direction:row}#puzzle.obj #work2 #mt{flex:1}#puzzle.obj #mt button{flex:1}#puzzle.obj #tools .fs{display:none}
+#puzzle .pv.full>#work2{display:flex!important;width:100%}.pv.full #tools #rec{display:none}
+.sub{display:flex;gap:4px;margin:6px 0}.sub button{flex:1;min-width:0;padding:5px 2px;font-size:11px}
+#acts{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#acts button{padding:6px 2px;font-size:11px;min-width:0}
+#work .frame .fs{top:6px;right:6px;bottom:auto}.pv.full #rail{display:none}
+.pv.full #cut{width:100%;height:calc(100dvh - 30px);object-fit:contain;border:0}
+#rail #use{padding:12px 0;font-size:12px}
+#tools{align-self:flex-end}
+#oline{display:flex;align-items:center;gap:8px;margin:0 0 8px}#oline p{flex:1;margin:0;font-size:13px}
+#oline .row{flex-direction:column;flex:none;margin:0;gap:6px}
+</style></head><body><main>
+<h1>Cutout Puzzle Maker</h1>
+<div class="row tabs nav"><button id="t1" class="on">1. Cut the image</button><button id="t2">2. Make the puzzle</button></div>
+
+<section id="studio" class="cols">
+<div class="pv">
+<div id="views"><button data-v="all">Full image</button><button data-v="A">Part A</button><button data-v="B">Part B</button></div><select id="view" hidden><option value="all"></option><option value="A"></option><option value="B"></option></select>
+<div class="frame"><canvas id="cut" width="800" height="500"></canvas><label id="empty" for="img"><span>Upload image</span></label><button class="fs" aria-label="Full screen"></button></div>
+<div class="row"><button id="lock">Lock mask</button><button class="main" id="use">Use in puzzle</button></div>
+</div><div>
+<details open><summary>Image and mask</summary>
+<label>Main image (transparent PNG works best)<input type="file" id="img" accept="image/*"></label>
+<label>Mask line color <input type="color" id="line" value="#ff2d8a"></label><div id="icons"></div><label id="cbox" hidden>Custom type<select id="custom"><option value="free">Draw my own shape</option><option value="line">Draw my own cut line</option></select></label><label hidden>Mask<select id="mask">
+<option value="star">Star</option><option value="heart">Heart</option><option value="circle">Circle / ellipse</option><option value="rect">Rectangle</option><option value="poly">Polygon</option><option value="h">Horizontal split</option><option value="v">Vertical split</option><option value="d">Diagonal split</option><option value="zig">Zigzag split</option><option value="wave">Wave split</option><option value="free">Draw my own shape</option><option value="line">Draw my own cut line</option></select></label>
+<label id="sbox"><span id="sname">Polygon sides</span><input type="number" id="sides" min="3" max="14" value="6" step="1"></label>
+<p>Drag on the picture to move or draw the mask. Lock it to avoid accidental touches.</p>
+</details>
+<details open><summary>Adjust the mask</summary>
+<p id="note" hidden></p>
+<label>Rotate<input type="range" id="rot" min="0" max="360" value="0" step="15"></label>
+<div class="two"><label>Size<input type="range" id="size" min="10" max="100" value="45" step="1"></label>
+<label>Stretch width<input type="range" id="stretch" min="40" max="220" value="100" step="10"></label>
+</div>
+</details>
+<details open><summary>Save and use</summary>
+<div class="row"><button id="dlA">Download part A</button><button id="dlB">Download part B</button></div>
+</details>
+</div></section>
+<section id="puzzle" class="cols" hidden>
+<div class="pv">
+<div class="frame"><canvas id="stage" width="720" height="1280"></canvas><button class="fs" aria-label="Full screen"></button></div>
+<div id="bar"><div id="fill"></div></div><p id="time"></p>
+<div class="row"><button class="main" id="play" aria-label="Play"></button><button id="rec">Export</button></div>
+<p id="msg" role="status"></p>
+</div><div>
+<div id="out" class="row"></div>
+<details open><summary>Background and shape</summary>
+<label>Shape of video<select id="ratio"><option value="720,1280">Reel 9:16</option><option value="1080,1080">Square 1:1</option><option value="1280,720">Wide 16:9</option></select></label>
+<label>Background photo or video<input type="file" id="bg" accept="image/*,video/*"></label>
+<div class="row">Or colors <input type="color" id="c1" value="#2b1d6e" aria-label="Colour 1"><input type="color" id="c2" value="#f08a5d" aria-label="Colour 2"><input type="color" id="c3" value="#ffd56b" aria-label="Colour 3" hidden><button type="button" id="use3">+ Third colour</button></div>
+<div id="pats"></div><canvas id="bgprev" width="120" height="160" aria-label="Background preview"></canvas>
+<label>Colour position<input type="range" id="bgpos" min="15" max="85" value="50" step="5"></label>
+<label>Blend softness<input type="range" id="bgsoft" min="0" max="100" value="100" step="5"></label>
+<div class="row"><button type="button" id="bgrev">Reverse colours</button><button id="nobg">Use colors</button></div>
+</details>
+<details open><summary>Movement</summary>
+<label>Movement style<select id="style"><option value="one">One way, then start again</option><option value="back">There and back</option><option value="spring">Spring, then stick</option><option value="slow">There and back, slow near the match</option><option value="jump">Random jumps</option></select></label>
+<label>Moving piece<select id="mover"><option value="A">Part A moves</option><option value="B">Part B moves</option><option value="both">Both move toward each other</option></select></label>
+<label>Direction<select id="dir"><option value="1,0">Left and right</option><option value="0,1">Top and bottom</option><option value="1,1">Diagonal ↘</option><option value="1,-1">Diagonal ↗</option><option value="o">Figure-eight (all directions)</option><option value="c">Circle</option><option value="p">Pendulum swing</option></select></label>
+<div id="pend" hidden><label>Swing angle<input type="range" id="pa" min="5" max="80" value="30"></label><label>First swing<select id="pd"><option value="-1">To the right</option><option value="1">To the left</option></select></label><label>Pivot left / right<input type="range" id="pvx" min="-100" max="100" value="0"></label><label>Pivot up / down (minus is up)<input type="range" id="pvy" min="-150" max="150" value="-50"></label><div class="row"><button id="ppause">Pause / Resume</button></div></div>
+<div id="circ" hidden><label>Circle center, seen from the matched spot<select id="cside"><option value="0,1">Below</option><option value="0,-1">Above</option><option value="-1,0">Left</option><option value="1,0">Right</option></select></label><label>Circle radius<input type="range" id="rad" min="5" max="60" value="22"></label></div>
+<label>Speed (passes per second)<input type="number" id="speed" min="0.2" max="4" value="1" step="0.1"></label>
+</details>
+<details open><summary>Timing</summary>
+<p id="tinfo"></p>
+<label>Sound when the image completes<select id="fx"><option value="">No sound</option><option value="beep">Beep</option><option value="buzzer">Buzzer</option><option value="click">Clicks</option><option value="pop">Pop</option><option value="ding" selected>Ding</option><option value="chime">Chime</option><option value="success">Success</option></select></label>
+<label>Sound length (seconds)<input type="number" id="fxlen" min="0.1" max="1" value="0.4" step="0.1"></label>
+<label>Sound effect volume<input type="range" id="fxvol" min="0" max="2" value="1" step="0.1"></label>
+<div class="row"><button id="fxtry">▶ Listen</button></div>
+<label>Video length (seconds)<input type="number" id="len" min="3" max="60" value="10" step="1"></label>
+<label>Times it completes<input type="number" id="reps" min="1" max="10" value="3" step="1"></label>
+<label>Hold complete image (seconds)<input type="number" id="hold" min="0.1" max="3" value="0.3" step="0.1"></label>
+</details>
+<details open><summary>Extra image (stop button)</summary>
+<label>Upload button image<input type="file" id="ex" accept="image/*"></label>
+<div class="row"><button id="noex">Remove extra image</button></div>
+</details>
+<details open><summary>Picture size and position</summary>
+<label>Which image to control<select id="ctl"><option value="pz">Puzzle image</option><option value="ex">Extra image</option></select></label>
+<p>Drag the picture on the preview to move it. Pinch with two fingers to resize.</p>
+<label>Size<input type="range" id="scale" min="20" max="150" value="85"></label>
+<label>Left / right<input type="range" id="posx" min="-50" max="50" value="0"></label>
+<label>Down / up<input type="range" id="posy" min="-50" max="50" value="0"></label>
+<label>Rotate picture<input type="range" id="prot" min="-180" max="180" value="0"></label>
+<div class="chips" id="chips"></div>
+</details>
+<details open><summary>Extra object for main image</summary>
+<p>A number plate, phone, garment or anything else. It stays visible during the whole video.</p>
+<div class="row"><button id="padd" class="main">Add extra object</button><button id="pdel" hidden>Remove object</button></div>
+<div id="pbox" hidden><div id="pin"><canvas id="pview" width="600" height="220"></canvas><canvas id="pplace"></canvas></div>
+<p>Drag on the picture or use the position sliders. The moving part is faded.</p><p id="pwarn" role="status"></p>
+<label>Object type<select id="kind"><option value="plate">Make a number plate or text</option><option value="img">Upload an object image</option></select></label>
+<label id="upl" hidden>Object image (transparent PNG works best)<input type="file" id="pimg" accept="image/*"></label>
+<label>Left / right<input type="range" id="ox" min="0" max="100" step="0.5" value="50"></label>
+<label>Down / up<input type="range" id="oy" min="0" max="100" step="0.5" value="30"></label>
+<label>Size<input type="range" id="psize" min="2" max="150" value="22"></label>
+<label>Rotation<input type="range" id="pang" min="-180" max="180" value="0"></label>
+<label>Tilt<input type="range" id="ptilt" min="-30" max="30" value="0"></label>
+<div id="design"><label>Text or number<input type="text" id="ptext" value="MH 12 AB 1234" maxlength="16"></label>
+<label>Shape<select id="pshape"><option value="0">Sharp corners</option><option value=".18" selected>Rounded corners</option><option value=".5">Round ends</option></select></label>
+<label>Font<select id="pfont"><option value="Arial">Arial</option><option value="Impact">Impact</option><option value="'Courier New'">Courier</option><option value="Georgia">Georgia</option></select></label>
+<div class="three"><label>Plate color<input type="color" id="pbg" value="#ffffff"></label><label>Text color<input type="color" id="pfg" value="#111111"></label><label>Border color<input type="color" id="pline" value="#111111"></label></div>
+<label>Border thickness<input type="range" id="pedge" min="0" max="15" value="5"></label><label>Side margin<input type="range" id="pmx" min="0" max="150" value="25"></label><label>Top and bottom margin<input type="range" id="pmy" min="0" max="150" value="20"></label></div><div class="row"><button id="pdone" class="main">Finalize object</button></div></div>
+</details>
+<details><summary>Voice or music</summary>
+<label>Choose an audio file<input type="file" id="voice" accept="audio/*,.amr,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.webm,.3ga"></label>
+<div class="row"><button id="mic">Record voice</button><button id="novoice">Remove audio</button></div>
+<p id="vstat">No audio added.</p>
+<div id="editor" hidden><canvas id="wave" width="600" height="110"></canvas><p id="sel"></p>
+<div class="row"><button id="hear">Play selection</button><button id="keep" class="main">Keep selection</button><button id="del">Delete selection</button><button id="undo">Undo</button></div></div>
+<label>Start in the video at second<input type="number" id="adelay" min="0" max="60" value="0" step="0.5"></label>
+<label>Audio speed (also changes pitch)<input type="number" id="arate" min="0.5" max="2" value="1" step="0.1"></label>
+<label>Volume<input type="range" id="avol" min="0" max="3" value="1" step="0.1"></label>
+</details>
+</div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
+<script>
+const $=id=>document.getElementById(id),cut=$('cut'),cx=cut.getContext('2d'),stage=$('stage'),sx=stage.getContext('2d');
+let img=null,pos={x:.5,y:.5},stroke=[],A=null,B=null,parts=null,bgEl=null,voice=null,mode='idle',t0=0,recorder=null,audioCtx,audioSrc,exImg=null,ctl='pz',pausedAt=0,sa=0,sb=0,history_=[],anchor=null;
+const layers={pz:{scale:85,posx:0,posy:0,prot:0},ex:{scale:25,posx:0,posy:-35,prot:0}};
+const swing=()=>$('dir').value==='p';
+const mk=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+const say=t=>$('msg').textContent=t;
+
+function path(c){
+ const W=cut.width,H=cut.height,m=$('mask').value,n=+$('sides').value,r=Math.min(W,H)*$('size').value/100*.65,X=pos.x*W,Y=pos.y*H,st=$('stretch').value/100,a=$('rot').value*Math.PI/180;
+ const p=new Path2D(),poly=l=>{l.forEach((q,i)=>i?p.lineTo(...q):p.moveTo(...q));p.closePath();return p};
+ const F=3*(W+H);
+ if(m==='free')return stroke.length>2?poly(stroke):null;
+ if(m==='line'){
+  if(stroke.length<2)return null;
+  let s=stroke.slice(),f=s[0],l=s[s.length-1];
+  if(Math.abs(l[0]-f[0])>=Math.abs(l[1]-f[1])){if(f[0]>l[0])s.reverse();f=s[0];l=s[s.length-1];return poly([[-F,f[1]],...s,[F,l[1]],[F,F],[-F,F]])}
+  if(f[1]>l[1])s.reverse();f=s[0];l=s[s.length-1];return poly([[f[0],-F],...s,[l[0],F],[F,F],[F,-F]])
+ }
+ let l=[];
+ if(m==='star')for(let i=0;i<10;i++){const q=i*Math.PI/5-Math.PI/2,k=i%2?.45:1;l.push([Math.cos(q)*r*k,Math.sin(q)*r*k])}
+ else if(m==='poly')for(let i=0;i<n;i++){const q=i*2*Math.PI/n-Math.PI/2;l.push([Math.cos(q)*r,Math.sin(q)*r])}
+ else if(m==='circle')for(let i=0;i<90;i++){const q=i*Math.PI/45;l.push([Math.cos(q)*r,Math.sin(q)*r])}
+ else if(m==='heart')for(let i=0;i<90;i++){const q=i*Math.PI/45;l.push([16*Math.sin(q)**3*r/16,-(13*Math.cos(q)-5*Math.cos(2*q)-2*Math.cos(3*q)-Math.cos(4*q))*r/16])}
+ else if(m==='rect')l=[[-r,-r],[r,-r],[r,r],[-r,r]];
+ else{
+  const span=Math.hypot(W,H);
+  if(m==='zig'||m==='wave'){const N=m==='zig'?n*2:160;for(let i=0;i<=N;i++){const u=i/N;l.push([(m==='zig'?(i%2?1:-1):Math.sin(u*n*Math.PI))*r*.25,(u-.5)*span])}l.push([-F,span/2],[-F,-span/2])}
+  else l=[[-F,-F],[0,-F],[0,F],[-F,F]];
+  const q=a+(m==='h'?Math.PI/2:m==='d'?Math.PI/4:0);
+  return poly(l.map(([x,y])=>[X+x*Math.cos(q)-y*Math.sin(q),Y+x*Math.sin(q)+y*Math.cos(q)]));
+ }
+ return poly(l.map(([x,y])=>{x*=st;return[X+x*Math.cos(a)-y*Math.sin(a),Y+x*Math.sin(a)+y*Math.cos(a)]}));
+}
+function part(p,which){
+ const c=mk(cut.width,cut.height),g=c.getContext('2d');
+ g.drawImage(img,0,0,c.width,c.height);
+ g.globalCompositeOperation=which==='A'?'destination-in':'destination-out';
+ g.fill(p);return c;
+}
+function usable(){
+ const m=$('mask').value,free=m==='free'||m==='line',straight=['h','v','d'].includes(m),split=straight||m==='zig'||m==='wave';
+ const off={size:free||straight,stretch:free||split,rot:free};
+ for(const id in off){const i=$(id),l=i.closest('label');l.querySelectorAll('input,button').forEach(e=>e.disabled=off[id]);l.classList.toggle('off',off[id])}
+ $('note').hidden=!(free||split);
+ $('note').textContent=free?'Size, stretch and rotate do not work on a drawn mask. Draw it again to change it.':straight?'Size and stretch do not apply to a straight split.':'Stretch does not apply to this split.';
+ $('use').disabled=!img||!path();
+}
+function draw(){
+ usable();
+ document.querySelectorAll('#views button').forEach(b=>b.className=b.dataset.v===$('view').value?'on':'');$('empty').hidden=!!img;
+ cx.clearRect(0,0,cut.width,cut.height);
+ if(!img){cx.fillStyle='#888';cx.font='28px system-ui';cx.textAlign='center';return}
+ const p=path(),v=$('view').value;
+ if(p&&v!=='all'){cx.drawImage(part(p,v),0,0);return}
+ cx.drawImage(img,0,0,cut.width,cut.height);
+ const lw=Math.max(cut.width,cut.height)/250;cx.setLineDash([]);cx.lineWidth=lw*2;cx.strokeStyle=parseInt($('line').value.slice(3,5),16)>128?'#000':'#fff';
+ if(p)cx.stroke(p);
+ cx.lineWidth=lw;cx.strokeStyle=$('line').value;cx.setLineDash([lw*3,lw*2]);
+ if(p)cx.stroke(p);
+ else if(stroke.length){cx.beginPath();stroke.forEach(q=>cx.lineTo(...q));cx.stroke()}
+}
+$('img').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{img=i;const k=Math.min(1,1400/Math.max(i.width,i.height));cut.width=i.width*k;cut.height=i.height*k;stroke=[];draw()};i.src=URL.createObjectURL(f)};
+function sides(){const n={poly:'Polygon sides',zig:'Zigzag teeth',wave:'Number of waves'}[$('mask').value];$('sbox').hidden=!n;if(n)$('sname').textContent=n}
+['mask','size','stretch','rot','sides','view'].forEach(i=>$(i).oninput=()=>{if(i==='mask'){stroke=[];sides()}draw()});
+document.querySelectorAll('input[type=number]').forEach(i=>{
+ const box=Object.assign(document.createElement('div'),{className:'step'});i.before(box);
+ const fix=v=>{i.value=+Math.min(+i.max,Math.max(+i.min,v)).toFixed(2);i.dispatchEvent(new Event('input'))};
+ const btn=(t,d)=>Object.assign(document.createElement('button'),{type:'button',textContent:t,ariaLabel:d<0?'Decrease':'Increase',onclick:e=>{e.preventDefault();fix(+i.value+d*i.step)}});
+ box.append(btn('−',-1),i,btn('+',1));i.onchange=()=>fix(+i.value||+i.min);
+});
+let locked=false;
+$('lock').onclick=()=>{locked=!locked;$('lock').textContent=locked?'Unlock mask':'Lock mask';$('lock').className=locked?'on':'';cut.style.touchAction=locked?'auto':'none'};
+const ic=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>';
+const openIc=ic('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'),closeIc=ic('M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5');
+document.querySelectorAll('.fs').forEach(b=>{b.innerHTML=openIc;b.onclick=()=>{const on=b.closest('.pv').classList.toggle('full');b.innerHTML=on?closeIc:openIc;b.ariaLabel=on?'Close full screen':'Full screen'}});
+addEventListener('scroll',()=>{if(scrollY>120)document.body.classList.add('small');else if(scrollY<10)document.body.classList.remove('small')},{passive:true});
+let mic=null;
+$('novoice').onclick=()=>{halt();voice=null;$('editor').hidden=true;$('voice').value='';$('vstat').textContent='No audio added.'};
+let amrLib;
+const loadAmr=()=>amrLib||=new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/benz-amr-recorder@1.1.5/BenzAMRRecorder.min.js';t.onload=ok;t.onerror=()=>{amrLib=null;t.remove();no(Error('The AMR converter could not load. Connect to the internet and choose the file again.'))};document.head.append(t)});
+async function decodeAudio(blob){
+ const data=await blob.arrayBuffer(),head=String.fromCharCode(...new Uint8Array(data.slice(0,9)));
+ try{return await audioCtx.decodeAudioData(data.slice(0))}catch(e){
+  if(head.startsWith('#!AMR-WB'))throw Error('This is a wideband AMR (AMR-WB) file, which this app cannot convert. Set your recorder to M4A or AMR-NB.');
+  if(!head.startsWith('#!AMR'))throw Error('This file format could not be processed here, or the file is damaged. Try M4A, MP3 or WAV.');
+  await loadAmr();const amr=new BenzAMRRecorder();await amr.initWithBlob(blob);
+  const pcm=amr._samples;if(!pcm?.length)throw Error('This AMR file could not be converted. It may be damaged.');
+  const out=audioCtx.createBuffer(1,pcm.length,8000);out.getChannelData(0).set(pcm);return out;
+ }
+}
+async function useAudio(blob){audioCtx=audioCtx||new AudioContext();$('vstat').textContent='Reading audio…';try{const b=await decodeAudio(blob);history_=[];setVoice(b)}catch(e){$('vstat').textContent=e.message||'This audio could not be processed.'}}
+function setVoice(b){halt();voice=b;sa=0;sb=b.duration;$('editor').hidden=false;$('vstat').textContent='Audio length: '+b.duration.toFixed(1)+' s. Drag on the waveform to select a part.';drawWave()}
+function drawWave(){
+ const c=$('wave'),g=c.getContext('2d'),W=c.width,H=c.height,d=voice.getChannelData(0),step=d.length/W,p=[];
+ for(let x=0;x<W;x++){let m=0;for(let i=Math.floor(x*step);i<(x+1)*step&&i<d.length;i++)m=Math.max(m,Math.abs(d[i]));p.push(m)}
+ const top=Math.max(.01,...p),a=sa/voice.duration*W,b=sb/voice.duration*W,col=getComputedStyle(document.body).getPropertyValue('--go');
+ g.clearRect(0,0,W,H);g.globalAlpha=.18;g.fillStyle=col;g.fillRect(a,0,b-a,H);
+ p.forEach((v,x)=>{g.globalAlpha=x>=a&&x<=b?1:.35;const h=Math.max(1,v/top*(H-12));g.fillRect(x,(H-h)/2,1,h)});
+ g.globalAlpha=1;g.fillStyle='#ff2d8a';for(const x of[a,b]){const q=Math.max(0,Math.min(W-6,x-3));g.fillRect(q,0,6,H)}
+ $('sel').textContent='Selected '+sa.toFixed(1)+' s to '+sb.toFixed(1)+' s ('+(sb-sa).toFixed(1)+' s)';$('undo').disabled=!history_.length;
+}
+const waveT=e=>{const r=$('wave').getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*voice.duration};
+$('wave').onpointerdown=e=>{const t=waveT(e),near=voice.duration*.05;$('wave').setPointerCapture(e.pointerId);anchor=Math.abs(t-sa)<near?sb:Math.abs(t-sb)<near?sa:t;$('wave').onpointermove(e)};
+$('wave').onpointermove=e=>{if(anchor===null)return;const t=waveT(e);sa=Math.min(anchor,t);sb=Math.max(anchor,t);drawWave()};
+$('wave').onpointerup=$('wave').onpointercancel=()=>anchor=null;
+function edit(keep){
+ const sr=voice.sampleRate,i=Math.round(sa*sr),j=Math.round(sb*sr),r=keep?[[i,j]]:[[0,i],[j,voice.length]],n=r.reduce((t,[x,y])=>t+y-x,0);
+ if(n<sr*.1){$('sel').textContent='That would leave no audio. Change the selection.';return}
+ const out=audioCtx.createBuffer(voice.numberOfChannels,n,sr);
+ for(let c=0;c<voice.numberOfChannels;c++){let o=0;for(const[x,y]of r){out.getChannelData(c).set(voice.getChannelData(c).subarray(x,y),o);o+=y-x}}
+ history_.push(voice);setVoice(out);
+}
+$('keep').onclick=()=>edit(true);$('del').onclick=()=>edit(false);$('undo').onclick=()=>history_.length&&setVoice(history_.pop());
+$('hear').onclick=()=>{if(mode==='rec'||sb-sa<.05)return;halt();audioCtx.resume();const s=audioCtx.createBufferSource();s.buffer=voice;const g=liveGain=audioCtx.createGain();g.gain.value=+$('avol').value;s.playbackRate.value=+$('arate').value;s.connect(g);g.connect(audioCtx.destination);s.start(0,sa,sb-sa);audioSrc=s};
+$('mic').onclick=async()=>{
+ if(mic){mic.stop();mic=null;halt();$('mic').textContent='Record voice';return}
+ try{
+  const st=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[],r=new MediaRecorder(st);
+  r.ondataavailable=e=>chunks.push(e.data);
+  r.onstop=()=>{st.getTracks().forEach(t=>t.stop());useAudio(new Blob(chunks,{type:r.mimeType}))};
+  voice=null;if(parts){start();bus&&bus.disconnect()}r.start();mic=r;$('mic').textContent='Stop recording';$('vstat').textContent='Recording… speak now.';
+ }catch{$('vstat').textContent='Microphone is not available. Allow access, or open the file in Chrome or Safari.'}
+};
+let down=false;
+const pt=e=>{const b=cut.getBoundingClientRect();return[(e.clientX-b.left)*cut.width/b.width,(e.clientY-b.top)*cut.height/b.height]};
+function drag(e){if(!down||!img)return;const q=pt(e),m=$('mask').value;if(m==='free'||m==='line')stroke.push(q);else pos={x:q[0]/cut.width,y:q[1]/cut.height};draw()}
+cut.onpointerdown=e=>{if(locked)return;down=true;cut.setPointerCapture(e.pointerId);stroke=[];$('view').value='all';drag(e)};
+cut.onpointermove=drag;cut.onpointerup=cut.onpointercancel=()=>down=false;
+
+function make(){const p=img&&path();if(!p){alertMsg();return false}A=part(p,'A');B=part(p,'B');return true}
+function alertMsg(){$('use').textContent='Add an image and mask first';setTimeout(()=>$('use').textContent='Use in puzzle',2000)}
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.textContent='Save '+name;a.className='dl';document.body.append(a);a.click();a.remove();return a}
+['A','B'].forEach(k=>$('dl'+k).onclick=()=>{if(make())(k==='A'?A:B).toBlob(b=>save(b,'part-'+k+'.png'))});
+function tab(n){halt();scrollTo(0,0);$('studio').hidden=n!==1;$('puzzle').hidden=n!==2;$('t1').className=n===1?'on':'';$('t2').className=n===2?'on':''}
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
+$('use').onclick=()=>{if(make()){parts={A,B};tab(2);say('')}};
+
+function dropBg(){if(bgEl&&bgEl.pause){bgEl.pause();bgEl.remove()}bgEl=null}
+$('bg').onchange=e=>{const f=e.target.files[0];if(!f)return;dropBg();const u=URL.createObjectURL(f);
+ if(f.type.startsWith('video')||/\.(mp4|mov|webm|m4v)$/i.test(f.name)){
+  const v=document.createElement('video');v.muted=v.defaultMuted=v.loop=v.playsInline=v.autoplay=true;v.preload='auto';v.setAttribute('playsinline','');
+  v.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none';
+  v.onloadeddata=()=>say('Background video added ('+v.duration.toFixed(1)+' s).');
+  v.onerror=()=>say('This video cannot be played here. Try an MP4 (H.264) file, or open the app in Chrome.');
+  document.body.append(v);v.src=u;v.load();v.play().catch(()=>{});bgEl=v;
+ }else{bgEl=new Image();bgEl.src=u}
+};
+$('nobg').onclick=()=>{dropBg();$('bg').value=''};
+$('ratio').onchange=e=>{halt();[stage.width,stage.height]=e.target.value.split(',').map(Number)};
+$('voice').onchange=e=>{const f=e.target.files[0];if(f)useAudio(f)};
+/* offset from -1..1; 0 means complete. Each round stays on one side, reaches 0 only at its end, then holds. */
+function timing(){const round=$('len').value/$('reps').value,hold=Math.min(+$('hold').value,round*.8);return{round,hold,move:round-hold}}
+const steady=()=>['one','back','slow'].includes($('style').value);
+function offset(t){
+ if(t>=+$('len').value)return 0;
+ if(swing())return Math.sin(Math.PI*$('speed').value*t);
+ if(steady()){
+  const sp=+$('speed').value,H=+$('hold').value,first=.5/sp,P=H+1/sp;let q=t*sp;
+  if(t>=first){const w=(t-first)%P;if(w<H)return 0;q=.5+Math.floor((t-first)/P)+(w-H)*sp}
+  if($('style').value==='one')return (q%1)*2-1;
+  const m=q%2,x=m<1?2*m-1:3-2*m;return $('style').value==='slow'?x*Math.abs(x):x;
+ }
+ const{round,move}=timing(),sp=+$('speed').value,k=Math.floor(t/round),u=t-k*round;
+ if(u>=move)return 0;
+ const st=$('style').value,a=u/move;
+ if(st==='jump'){const r=Math.sin((Math.floor(u*sp*2)+1)*12.9898+k*78.233)*43758.5453,f=r-Math.floor(r);return(f<.5?-1:1)*(.3+1.4*Math.abs(f-.5))}
+ const leg=Math.min(.5/sp,move/2),enter=k?Math.min(1,u/leg):1,exit=Math.min(1,(move-u)/leg);
+ return (k%2?-1:1)*(.65+.35*Math.cos(Math.PI*u*sp*2))*enter*exit;
+}
+$('ex').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{exImg=i;control('ex')};i.src=URL.createObjectURL(f)};
+$('noex').onclick=()=>{exImg=null;$('ex').value='';control('pz')};
+function control(k){ctl=$('ctl').value=k;$('scale').min=k==='ex'?5:20;for(const id in layers[k])$(id).value=layers[k][id]}
+function drawExtra(){
+ if(!exImg)return;const L=layers.ex,W=stage.width,H=stage.height,w=W*L.scale/100,h=w*exImg.height/exImg.width,down=mode==='stopped'&&pausedAt>0;
+ sx.save();sx.translate(W*(50+L.posx)/100,H*(50-L.posy)/100);sx.rotate(L.prot*Math.PI/180);if(down){sx.scale(.9,.9);sx.filter='brightness(.8)'}sx.drawImage(exImg,-w/2,-h/2,w,h);sx.restore();
+}
+const plate={on:false,edit:false,x:.5,y:.7,img:null};
+function plateState(on,edit){stage.closest('.pv').style.position=edit?'static':'';plate.on=on;plate.edit=edit;$('pbox').hidden=!edit;$('pdel').hidden=!on;$('padd').hidden=edit;$('padd').textContent=on?'Edit object':'Add extra object'}
+$('padd').onclick=()=>{if(!parts)return say('Cut an image in step 1 first.');if(mode==='rec')return;halt();plateState(true,true);snap()};
+$('pdone').onclick=()=>{plateState(true,false);say('Object saved.')};
+$('pdel').onclick=()=>plateState(false,false);
+let file=null;
+function useKind(){const img=$('kind').value==='img';$('upl').hidden=!img;$('design').hidden=img;plate.img=img?file:null}
+$('kind').onchange=useKind;
+$('pimg').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{file=i;useKind()};i.src=URL.createObjectURL(f)};
+function sync(){$('ox').value=plate.x*100;$('oy').value=100-plate.y*100}
+$('ox').oninput=()=>plate.x=$('ox').value/100;
+$('oy').oninput=()=>plate.y=1-$('oy').value/100;
+/* a text plate is sized from its letters and margins; an uploaded image from its width */
+function dims(g,u){
+ if(plate.img)return{pw:u,ph:u*plate.img.height/plate.img.width};
+ const fs=u*.2;g.font='bold '+fs+'px '+$('pfont').value+',sans-serif';
+ const m=g.measureText($('ptext').value||' '),up=m.actualBoundingBoxAscent,down=m.actualBoundingBoxDescent,e=fs*$('pedge').value*.012,ph=up+down+2*(e+fs*$('pmy').value/100);
+ return{pw:m.width+2*(e+fs*$('pmx').value/100+ph*$('pshape').value*.5),ph,e,up,down,font:g.font};
+}
+function paintPlate(g,u){
+ const i=plate.img,{pw,ph,e,up,down,font}=dims(g,u);
+ if(i)g.drawImage(i,-pw/2,-ph/2,pw,ph);
+ else{
+  const r=ph*$('pshape').value;
+  const box=(d,c)=>{g.fillStyle=c;g.beginPath();const a=-pw/2+d,b=-ph/2+d,W=pw-2*d,H=ph-2*d,q=Math.max(0,r-d);
+   g.moveTo(a+q,b);g.arcTo(a+W,b,a+W,b+H,q);g.arcTo(a+W,b+H,a,b+H,q);g.arcTo(a,b+H,a,b,q);g.arcTo(a,b,a+W,b,q);g.fill()};
+  box(0,e?$('pline').value:$('pbg').value);if(e)box(e,$('pbg').value);
+  g.fillStyle=$('pfg').value;g.font=font;g.textAlign='center';g.textBaseline='alphabetic';g.fillText($('ptext').value,0,(up-down)/2);
+ }
+}
+/* drawn in picture coordinates, so it follows the picture */
+function onPicture(g,w,h){
+ if($('kind').value==='img'&&!plate.img)return;
+ g.save();g.translate((plate.x-.5)*w,(plate.y-.5)*h);g.rotate($('pang').value*Math.PI/180);g.transform(1,Math.tan($('ptilt').value*Math.PI/180),0,1,0,0);
+ paintPlate(g,w*$('psize').value/100);g.restore();
+}
+function drawPlate(x,y,w,h){sx.save();sx.translate(x,y);sx.rotate(layers.pz.prot*Math.PI/180);onPicture(sx,w,h);sx.restore()}
+const stillPart=()=>$('mover').value==='both'?null:$('mover').value==='A'?'B':'A';
+let alpha=null,alphaOf=null;
+/* true when the plate's middle and corners (or only the middle) are on the still part */
+function onStill(x,y,whole=true){
+ const k=stillPart();if(!k||!parts)return true;
+ const c=parts[k],W=c.width,H=c.height;
+ if(alphaOf!==c){alpha=c.getContext('2d').getImageData(0,0,W,H).data;alphaOf=c}
+ const {pw,ph}=dims(sx,W*$('psize').value/100),a=$('pang').value*Math.PI/180,t=Math.tan($('ptilt').value*Math.PI/180);
+ return (whole?[[0,0],[-1,-1],[1,-1],[1,1],[-1,1]]:[[0,0]]).every(([i,j])=>{
+  const u=i*pw*.45,v=j*ph*.45+t*u,px=Math.round(x*W+u*Math.cos(a)-v*Math.sin(a)),py=Math.round(y*H+u*Math.sin(a)+v*Math.cos(a));
+  return px>=0&&py>=0&&px<W&&py<H&&alpha[(py*W+px)*4+3]>128});
+}
+function snap(){return;
+ if(!parts||onStill(plate.x,plate.y))return;
+ for(const whole of[true,false]){
+  let best=null,d=9;
+  for(let x=.02;x<1;x+=.02)for(let y=.02;y<1;y+=.02){const q=Math.hypot(x-plate.x,y-plate.y);if(q<d&&onStill(x,y,whole)){d=q;best=[x,y]}}
+  if(best){[plate.x,plate.y]=best;sync();return}
+ }
+}
+function plateViews(){
+ const v=$('pview'),g=v.getContext('2d');g.clearRect(0,0,v.width,v.height);
+ g.save();g.translate(v.width/2,v.height/2);const n=dims(g,100);paintPlate(g,100*Math.min(580/n.pw,200/n.ph));g.restore();
+ const c=$('pplace'),q=c.getContext('2d'),W=parts.A.width,H=parts.A.height,k=stillPart();
+ if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+ q.clearRect(0,0,W,H);
+ for(const n of['A','B']){q.globalAlpha=!k||n===k?1:.25;q.drawImage(parts[n],0,0)}
+ q.globalAlpha=1;q.save();q.translate(W/2,H/2);onPicture(q,W,H);q.restore();
+ $('pwarn').textContent=!k?'Both parts move, so there is no still part. Place it anywhere.':onStill(plate.x,plate.y)?'':'';
+}
+function placeAt(e){
+ const c=$('pplace'),r=c.getBoundingClientRect(),x=(e.clientX-r.left-c.clientLeft)/c.clientWidth,y=(e.clientY-r.top-c.clientTop)/c.clientHeight;
+ plate.x=Math.max(0,Math.min(1,x));plate.y=Math.max(0,Math.min(1,y));sync()
+}
+$('pplace').onpointerdown=e=>{$('pplace').setPointerCapture(e.pointerId);placeAt(e)};
+$('pplace').onpointermove=e=>{if($('pplace').hasPointerCapture(e.pointerId))placeAt(e)};
+$('mover').addEventListener('change',()=>{if(plate.on)snap()});
+$('use').addEventListener('click',()=>{if(plate.on)snap()});
+let bgStyle='d',three=false,rev=false;
+function paintBg(x,W,H,kind){
+ let c=[$('c1').value,$('c2').value];if(three)c.push($('c3').value);if(rev)c.reverse();
+ const p=$('bgpos').value/100,soft=$('bgsoft').value/100*(kind==='split'?.15:kind==='band'?.25:1),n=c.length;
+ const edges=n===2?[p]:[p*2/3,p*2/3+1/3],half=soft*(n===2?.5:1/6);
+ const fill=(g,cols)=>{let last=0;const add=(at,col)=>{last=Math.max(last,Math.min(1,Math.max(0,at)));g.addColorStop(last,col)};edges.forEach((e,i)=>{add(e-half,cols[i]);add(e+half,cols[i+1])});x.fillStyle=g;x.fillRect(0,0,W,H)};
+ const line=(a,b,d,e)=>x.createLinearGradient(a,b,d,e),R=Math.hypot(W,H)/2;
+ if(kind==='radial')fill(x.createRadialGradient(W/2,H/2,0,W/2,H/2,R),c);
+ else if(kind==='glow'){x.save();x.translate(W/2,H/2);x.scale(W/2,H/2);const g=x.createRadialGradient(0,0,0,0,0,1.1),o=n===2?[c[1],c[0]]:[c[1],c[0],c[2]];let last=0;o.forEach((col,i)=>g.addColorStop(last=i/(n-1)*(i===n-1?1:p+.2),col));x.fillStyle=g;x.fillRect(-1,-1,2,2);x.restore()}
+ else if(kind==='multi'){fill(line(0,0,0,H),c);const g=x.createRadialGradient(W,0,0,W,0,R*1.5),top=c[n-1];g.addColorStop(0,top);g.addColorStop(1,top+'00');x.fillStyle=g;x.fillRect(0,0,W,H)}
+ else fill(kind==='h'?line(0,0,W,0):kind==='v'||kind==='band'?line(0,0,0,H):kind==='split'?line(0,H*.25,W,H*.75):line(0,0,W,H),c);
+}
+const pats=[['v','Vertical'],['h','Horizontal'],['d','Diagonal'],['band','Bands'],['glow','Centre glow'],['radial','Radial'],['split','Split'],['multi','Multi blend']].map(([k,name])=>{
+ const b=Object.assign(document.createElement('button'),{type:'button'}),c=mk(48,64);b.append(c,name);b.onclick=()=>{bgStyle=k;drawBg()};$('pats').append(b);return[k,b,c]});
+function drawBg(){for(const[k,b,c]of pats){paintBg(c.getContext('2d'),48,64,k);b.className=k===bgStyle?'on':''}
+ const v=$('bgprev'),h=Math.round(120*stage.height/stage.width);if(v.height!==h)v.height=h;paintBg(v.getContext('2d'),120,h,bgStyle)}
+['c1','c2','c3','bgpos','bgsoft'].forEach(i=>$(i).addEventListener('input',drawBg));
+$('use3').onclick=()=>{three=!three;$('c3').hidden=!three;$('use3').textContent=three?'− Third colour':'+ Third colour';drawBg()};
+$('bgrev').onclick=()=>{rev=!rev;drawBg()};
+$('ratio').addEventListener('change',drawBg);drawBg();
+function render(s){
+ const W=stage.width,H=stage.height;
+ if(bgEl&&(bgEl.videoWidth||bgEl.naturalWidth)){const w=bgEl.videoWidth||bgEl.naturalWidth,h=bgEl.videoHeight||bgEl.naturalHeight,k=Math.max(W/w,H/h);sx.drawImage(bgEl,(W-w*k)/2,(H-h*k)/2,w*k,h*k)}
+ else paintBg(sx,W,H,bgStyle);
+ if(!parts)return drawExtra();
+ const P=layers.pz;
+ const k=Math.min(W/parts.A.width,H/parts.A.height)*P.scale/100,w=parts.A.width*k,h=parts.A.height*k,x=W*(50+P.posx)/100-w/2,y=H*(50-P.posy)/100-h/2,d=$('dir').value,m=$('mover').value;
+ const [vx,vy]=d==='p'?[0,0]:d==='o'?[s,Math.sin(2*Math.asin(s))*.6]:d.split(',').map(v=>v*s);
+ let dx=vx*W*.4,dy=vy*H*(d==='0,1'?.35:.25);
+ let far=$('style').value==='one'?2.2:1;
+ if(d==='c'){const[cx,cy]=$('cside').value.split(',').map(Number),R=W*$('rad').value/100,a=s*Math.PI,c=1-Math.cos(a),q=Math.sin(a);
+  dx=R*(cx*c-cy*q);dy=R*(cy*c+cx*q);far=1}
+ const put=(n,f)=>{sx.save();sx.translate(x+w/2+dx*far*f,y+h/2+dy*far*f);if(d==='p'&&f){const ox=w*$('pvx').value/100,oy=h*$('pvy').value/100;sx.translate(ox,oy);sx.rotate($('pa').value*$('pd').value*s*Math.sign(f)*Math.PI/180);sx.translate(-ox,-oy)}sx.rotate(P.prot*Math.PI/180);sx.drawImage(parts[n],-w/2,-h/2,w,h);sx.restore()};
+ if(m==='both'){put('B',-1);put('A',1)}else{put(m==='A'?'B':'A',0);put(m,1)}
+ if(plate.edit||(plate.on&&Math.abs(s)<(swing()?.03:.001)))drawPlate(x+w/2,y+h/2,w,h);
+ drawExtra();
+ if(d==='p'&&mode==='idle'&&!plate.edit){sx.fillStyle='#ff2d8a';sx.beginPath();sx.arc(x+w/2+w*$('pvx').value/100,y+h/2+h*$('pvy').value/100,W/70,0,7);sx.fill()}
+}
+function loop(now){
+ if(!$('puzzle').hidden){
+  const i=timing(),st=steady(),f=.5/$('speed').value,n=Math.max(0,Math.ceil((+$('len').value-f)/(+$('hold').value+2*f)));
+  $('reps').closest('label').classList.toggle('off',st);$('reps').closest('label').querySelectorAll('input,button').forEach(e=>e.disabled=st);
+  $('tinfo').textContent=st?'This style stops at every match: '+n+' stops of '+$('hold').value+' s. Change speed or hold to change the count.':'The picture completes '+$('reps').value+' times and stays '+i.hold.toFixed(1)+' s each time.';
+  
+  const t=(now-t0)/1000,L=+$('len').value;
+  if(mode==='play'){const at=Math.min(t,L);$('fill').style.width=at/L*100+'%';$('time').textContent=at.toFixed(1)+' / '+L+' s'}
+  const k=mode==='play'?'pause':'play';if($('play').dataset.k!==k){$('play').dataset.k=k;$('play').ariaLabel=k;$('play').innerHTML='<svg viewBox="0 0 24 24"><path d="'+(k==='play'?'M7 4l13 8-13 8z':'M6 4h4v16H6zM14 4h4v16h-4z')+'"/></svg>'}
+  if(plate.edit)plateViews();
+  if(mode!=='rec')render(plate.edit?0:mode==='idle'?(swing()?Math.sin(Math.PI*$('speed').value*now/1000):.6):mode==='stopped'?frozen:offset(t));
+  if(mode==='play'&&t>=+$('len').value){if(recorder)recorder.stop();recorder=null;halt();mode='stopped';frozen=0}
+ }
+ requestAnimationFrame(loop);
+}
+let frozen=0;
+let bus=null,liveGain=null;
+function tone(ctx,out,t,d,f,type,vol,end,fade){
+ const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(end)o.frequency.exponentialRampToValueAtTime(end,t+d);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.005);if(fade)g.gain.exponentialRampToValueAtTime(.001,t+d);else{g.gain.setValueAtTime(vol,t+d-.01);g.gain.linearRampToValueAtTime(0,t+d)}
+ o.connect(g);g.connect(out);o.start(t);o.stop(t+d);
+}
+const fxLive=new Set();
+function sfx(ctx,out,t){
+ const gv=ctx.createGain();gv.gain.value=+$('fxvol').value;gv.connect(out);out=gv;if(ctx===audioCtx)fxLive.add(gv);
+ const k=$('fx').value,d=+$('fxlen').value,T=(at,len,f,type,v,end,fade)=>tone(ctx,out,at,len,f,type,v,end,fade),notes=(l,type)=>l.forEach((f,i)=>T(t+i*d/l.length,d/l.length,f,type,.4,0,true));
+ if(k==='beep')T(t,d,1000,'sine',.4);
+ if(k==='buzzer'){T(t,d,140,'sawtooth',.3);T(t,d,147,'square',.2)}
+ if(k==='click')for(let a=0;a<d-.01;a+=.1)T(t+a,.02,1800,'square',.3,200,true);
+ if(k==='pop')T(t,d,700,'sine',.6,90,true);
+ if(k==='ding'){T(t,d,1320,'sine',.4,0,true);T(t,d,2640,'sine',.15,0,true)}
+ if(k==='chime')notes([660,880,1100],'sine');
+ if(k==='success')notes([523,659,784,1047],'triangle');
+}
+function hits(){
+ const L=+$('len').value,l=[];
+ if(swing()){for(let t=1/$('speed').value;t<L;t+=1/$('speed').value)l.push(t)}
+ else if(steady()){const sp=+$('speed').value;for(let t=.5/sp;t<L;t+=+$('hold').value+1/sp)l.push(t)}
+ else{const{round,move}=timing();for(let k=0;k<+$('reps').value;k++)l.push(k*round+move)}
+ return l;
+}
+function addHits(ctx,out,from){if($('fx').value)hits().filter(h=>h>=from).forEach(h=>sfx(ctx,out,ctx.currentTime+h-from))}
+function audition(){if(mode==='rec'||!$('fx').value)return;audioCtx=audioCtx||new AudioContext();audioCtx.resume();sfx(audioCtx,audioCtx.destination,audioCtx.currentTime+.05)}
+$('fx').onchange=$('fxtry').onclick=audition;
+function halt(){fxLive.clear();bus&&bus.disconnect();bus=null;try{audioSrc&&audioSrc.stop()}catch{}audioSrc=null;mode='idle';pausedAt=0;if(bgEl&&bgEl.play&&bgEl.paused)bgEl.play().catch(()=>{})}
+function sound(ctx,at){
+ const src=ctx.createBufferSource(),g=ctx.createGain(),rate=+$('arate').value,wait=+$('adelay').value-at,off=Math.max(0,-wait)*rate;
+ src.buffer=voice;src.playbackRate.value=rate;g.gain.value=+$('avol').value;if(ctx===audioCtx)liveGain=g;src.connect(g);g.connect(ctx.destination);
+ if(off<voice.duration)src.start(ctx.currentTime+Math.max(0,wait),off);return src;
+}
+function start(from=0){
+ if(mode==='rec')return false;
+ halt();if(!parts){say('Cut an image in step 1 first.');return false}
+ if(plate.edit)plateState(true,false);
+ mode='play';t0=performance.now()-from*1000;
+ if(bgEl&&bgEl.play){if(!from)bgEl.currentTime=0;bgEl.play()}
+ if(voice||$('fx').value){audioCtx=audioCtx||new AudioContext();audioCtx.resume();if(voice)audioSrc=sound(audioCtx,from);bus=audioCtx.createGain();bus.connect(audioCtx.destination);addHits(audioCtx,bus,from)}
+ return true;
+}
+$('play').onclick=()=>{
+ if(mode==='play'){const t=(performance.now()-t0)/1000;frozen=offset(t);const score=Math.round(100*(1-Math.min(1,Math.abs(frozen))));halt();mode='stopped';pausedAt=t;if(bgEl&&bgEl.pause)bgEl.pause();if(score>=96){frozen=0;say('Perfect! Picture complete.')}else say('Paused, '+score+'% close. Press play to continue.')}
+ else if(start(mode==='stopped'?pausedAt:0))say('Playing. Tap the preview to stop.');
+};
+const fingers=new Map();
+stage.onpointerdown=e=>{
+ if(mode==='play')return $('play').onclick();
+ if(!fingers.size&&exImg&&!plate.edit){const b=stage.getBoundingClientRect(),k=Math.min(b.width/stage.width,b.height/stage.height),L=layers.ex,w=stage.width*L.scale/100,h=w*exImg.height/exImg.width;
+  const x=(e.clientX-b.left-b.width/2)/k+stage.width/2,y=(e.clientY-b.top-b.height/2)/k+stage.height/2;
+  control(Math.abs(x-stage.width*(50+L.posx)/100)<w/2&&Math.abs(y-stage.height*(50-L.posy)/100)<h/2?'ex':'pz')}
+ stage.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY])};
+stage.onpointermove=e=>{
+ const old=fingers.get(e.pointerId);if(!old)return;
+ const now=[e.clientX,e.clientY],other=[...fingers].find(f=>f[0]!==e.pointerId),b=stage.getBoundingClientRect(),k=Math.min(b.width/stage.width,b.height/stage.height);
+ if(plate.edit)return;
+ const L=layers[ctl];
+ if(other){const o=other[1],d0=Math.hypot(old[0]-o[0],old[1]-o[1]);if(d0>5)L.scale=Math.max(+$('scale').min,Math.min(150,L.scale*Math.hypot(now[0]-o[0],now[1]-o[1])/d0))}
+ else{L.posx=Math.max(-50,Math.min(50,L.posx+(now[0]-old[0])/(stage.width*k)*100));L.posy=Math.max(-50,Math.min(50,L.posy-(now[1]-old[1])/(stage.height*k)*100))}
+ control(ctl);
+ fingers.set(e.pointerId,now);
+};
+stage.onpointerup=stage.onpointercancel=e=>fingers.delete(e.pointerId);
+function offer(blob){
+ const u=URL.createObjectURL(blob),link=Object.assign(document.createElement('a'),{href:u,download:'puzzle.mp4',className:'dl',textContent:'Save puzzle.mp4'}),x=Object.assign(document.createElement('button'),{textContent:'✕',ariaLabel:'Remove'});
+ x.onclick=()=>{$('out').replaceChildren();URL.revokeObjectURL(u)};$('out').replaceChildren(link,x);
+}
+const seek=(v,t)=>new Promise(res=>{if(Math.abs(v.currentTime-t)<.001)return res();const done=()=>{clearTimeout(id);v.removeEventListener('seeked',done);res()},id=setTimeout(done,1500);v.addEventListener('seeked',done);v.currentTime=t});
+$('rec').onclick=async()=>{
+ if(mode==='rec')return;
+ if(!parts)return say('Cut an image in step 1 first.');
+ if(!window.VideoEncoder||!window.Mp4Muxer)return say('Export needs internet and an up to date Chrome or Safari.');
+ halt();if(plate.edit)plateState(true,false);mode='rec';$('out').replaceChildren();
+ const W=stage.width,H=stage.height,len=+$('len').value,fps=30,video=bgEl&&bgEl.play?bgEl:null;
+ try{
+  let buf=null,codec,fail=null;
+  const wantAudio=voice||$('fx').value;
+  if(wantAudio&&window.AudioEncoder){
+   const o=new OfflineAudioContext(2,Math.ceil(len*48000),48000);if(voice)sound(o,0);addHits(o,o.destination,0);buf=await o.startRendering();
+   for(const c of ['mp4a.40.2','opus'])if((await AudioEncoder.isConfigSupported({codec:c,sampleRate:48000,numberOfChannels:2,bitrate:128000})).supported){codec=c;break}
+   if(!codec)buf=null;
+  }
+  const mux=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),fastStart:'in-memory',video:{codec:'avc',width:W,height:H},...(buf?{audio:{codec:codec==='opus'?'opus':'aac',sampleRate:48000,numberOfChannels:2}}:{})});
+  const ve=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>fail=e});
+  ve.configure({codec:'avc1.640028',width:W,height:H,bitrate:6e6,framerate:fps});
+  if(video)video.pause();
+  for(let i=0;i<len*fps;i++){
+   if(fail)throw fail;
+   if(video)await seek(video,(i/fps)%(video.duration||len));
+   render(offset(i/fps));
+   const f=new VideoFrame(stage,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});ve.encode(f,{keyFrame:i%60===0});f.close();
+   while(ve.encodeQueueSize>4)await new Promise(r=>setTimeout(r,5));
+   if(i%10===0){const pc=Math.round(i/len/fps*100);say('Exporting '+pc+'%');$('fill').style.width=pc+'%';await new Promise(r=>setTimeout(r))}
+  }
+  await ve.flush();
+  if(buf){
+   const ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>fail=e});
+   ae.configure({codec,sampleRate:48000,numberOfChannels:2,bitrate:128000});
+   for(let i=0;i<buf.length;i+=4800){
+    const n=Math.min(4800,buf.length-i),data=new Float32Array(n*2);data.set(buf.getChannelData(0).subarray(i,i+n));data.set(buf.getChannelData(1).subarray(i,i+n),n);
+    const d=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i/48000*1e6),data});ae.encode(d);d.close();
+   }
+   await ae.flush();
+  }
+  if(fail)throw fail;
+  mux.finalize();offer(new Blob([mux.target.buffer],{type:'video/mp4'}));
+  say(len+' s video ready.'+(wantAudio&&!buf?' This browser could not add the audio.':''));
+ }catch(e){say('Export failed: '+e.message)}
+ mode='idle';if(video)video.play();
+};
+const turn=v=>{$('prot').value=v;layers[ctl].prot=+$('prot').value};
+['scale','posx','posy','prot'].forEach(id=>$(id).oninput=()=>{let v=+$(id).value;if(id==='prot'){const n=Math.round(v/15)*15;if(Math.abs(v-n)<=4)v=n;turn(v)}else layers[ctl][id]=v});
+$('ctl').onchange=e=>control(e.target.value);
+[['−90°',-90],['−1°',-1,1],['+1°',1,1],['30°',30],['60°',60],['90°',90],['180°',180]].forEach(([t,v,rel])=>$('chips').append(Object.assign(document.createElement('button'),{type:'button',textContent:t,onclick:()=>turn(rel?+$('prot').value+v:v)})));
+const icons={star:['Star','M12 2l3 7h7l-5.500 4.500 2 7.500-6.500-4.500-6.500 4.500 2-7.500L2 9h7z'],heart:['Heart','M12 21C-4 10 5-1 12 7c7-8 16 3 0 14z'],circle:['Circle','M12 3a9 9 0 1 0 .1 0z'],rect:['Square','M4 4h16v16H4z'],poly:['Polygon','M12 2l9 5v10l-9 5-9-5V7z'],h:['Across','M3 3h18v18H3zM3 12h18'],v:['Down','M3 3h18v18H3zM12 3v18'],d:['Diagonal','M3 3h18v18H3zM3 21L21 3'],zig:['Zigzag','M2 15l4-6 4 6 4-6 4 6 4-6'],wave:['Wave','M2 12q5-10 10 0t10 0'],custom:['Custom','M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3']};
+function pick(k){const c=k==='custom';$('cbox').hidden=!c;$('mask').value=c?$('custom').value:k;stroke=[];$('view').value='all';sides();draw();
+ document.querySelectorAll('#icons button').forEach(b=>b.className=b.dataset.k===k?'on':'')}
+for(const k in icons){const b=Object.assign(document.createElement('button'),{type:'button',innerHTML:ic(icons[k][1])+icons[k][0],onclick:()=>pick(k)});b.dataset.k=k;$('icons').append(b)}
+$('line').oninput=draw;
+$('view').value='all';
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>{$('view').value=b.dataset.v;draw()});
+$('custom').onchange=()=>pick('custom');
+pick('star');requestAnimationFrame(loop);
+document.querySelectorAll('label input[id]').forEach(i=>i.closest('label').htmlFor=i.id);
+const readouts=[...document.querySelectorAll('input[type=range]')].map(i=>{
+ const box=Object.assign(document.createElement('span'),{className:'nud'}),out=document.createElement('b');
+ const btn=d=>Object.assign(document.createElement('button'),{type:'button',textContent:d<0?'−':'+',ariaLabel:d<0?'Decrease':'Increase',onclick:e=>{e.preventDefault();const v=+i.value+d*(+i.step||1);if(i.id==='prot')turn(v);else{i.value=v;i.dispatchEvent(new Event('input'))}}});
+ box.append(btn(-1),out,btn(1));i.before(box);return[i,out];
+});
+(function show(){readouts.forEach(([i,o])=>{const v=(i.id.startsWith('pos')&&i.value>0?'+':'')+i.value+(['rot','prot','pang','ptilt','pa'].includes(i.id)?'°':'');if(o.textContent!==v)o.textContent=v});requestAnimationFrame(show)})();
+usable();
+const lab=id=>$(id).closest('label'),sum=id=>$(id).closest('details').querySelector('summary');
+[[$('views'),'Full image shows the mask line. Part A and Part B show each cut piece.'],
+[$('lock').parentNode,'Lock mask stops accidental touches moving it. Use in puzzle sends both pieces to step 2.'],
+[lab('img'),'The picture you want to cut.'],[lab('line'),'Color of the dotted cut line. Only a guide.'],
+[lab('rot'),'Turns the mask.'],[lab('size'),'Makes the mask bigger or smaller.'],[lab('stretch'),'Makes the mask wider or narrower.'],
+[sum('dlA'),'Saves each cut piece as a PNG image.'],
+[$('play').parentNode,'Play starts the video; the same button pauses it. Tapping the preview while playing also stops it, like a viewer would. Export saves the MP4.'],
+[lab('ratio'),'Reel is for Shorts and Reels, Square for posts, Wide for YouTube.'],[lab('bg'),'Shown behind the puzzle. Use colors removes it.'],
+[lab('style'),'How the piece travels before it matches.'],[lab('mover'),'Which cut piece moves.'],[lab('dir'),'The path the piece follows.'],[lab('speed'),'Higher is faster and harder to stop.'],
+[lab('fx'),'Plays each time the picture completes, in preview and in the exported video. Choosing one plays a sample.'],[lab('fxlen'),'From 0.1 to 1 second.'],[lab('posx'),'0 is the center. Minus moves left, plus moves right.'],[lab('posy'),'0 is the center. Minus moves down, plus moves up.'],[lab('len'),'Total length of the exported video.'],[lab('reps'),'How many times the picture becomes complete. Used by Spring and Random jumps.'],[lab('hold'),'How long the complete picture stays still.'],
+[sum('ex'),'Add a picture of a STOP button. Drag it on the preview. It is part of the video, so viewers feel they are pressing it while they really tap the screen.'],
+[lab('ctl'),'Choose what the size, position and rotate controls change. Touching an image on the preview also selects it.'],
+[sum('voice'),'Add a file or record your voice. Drag on the waveform or its pink handles to select. Keep selection removes everything else. Delete selection removes only that part. Undo brings it back. The video uses the audio left in the waveform.'],
+[lab('adelay'),'Waits this long before the audio starts.'],[lab('arate'),'1 is normal speed.'],[lab('avol'),'1 is normal, 0 is silent.']
+].forEach(([el,text])=>{
+ const p=Object.assign(document.createElement('p'),{className:'help',textContent:text,hidden:true}),b=Object.assign(document.createElement('button'),{type:'button',className:'i',textContent:'i',ariaLabel:'What is this?',onclick:e=>{e.preventDefault();e.stopPropagation();p.hidden=!p.hidden;if(el.tagName==='SUMMARY'&&!p.hidden)el.parentNode.open=true}});
+ if(el.tagName==='SUMMARY'){el.append(b);el.after(p)}else{const w=Object.assign(document.createElement('div'),{className:'hw'});el.before(w);w.append(el,b,p)}
+});
+</script><script>
+/* extra object controls as small tabs; tap a tab again to close it */
+(()=>{const bar=Object.assign(document.createElement('div'),{className:'tabs'});$('pwarn').after(bar);let after=bar;const all=[];
+ for(const[name,ids]of[['Position',['ox','oy']],['Size',['psize']],['Rotate',['pang']],['Tilt',['ptilt']],['Margin',['pmx','pmy']]]){
+  const b=Object.assign(document.createElement('button'),{type:'button',textContent:name}),p=Object.assign(document.createElement('div'),{className:'pane',hidden:true});
+  for(const id of ids)p.append($(id).closest('label'));
+  b.onclick=()=>{const open=p.hidden;for(const[x,y]of all){x.classList.remove('sel');y.hidden=true}p.hidden=!open;b.classList.toggle('sel',open)};
+  all.push([b,p]);bar.append(b);after.after(p);after=p}
+ $('kind').addEventListener('change',()=>{const[b,p]=all[4],img=$('kind').value==='img';b.hidden=img;if(img){p.hidden=true;b.classList.remove('sel')}});
+ for(const r of document.querySelectorAll('input[type=range]')){const l=r.closest('label'),n=l&&l.querySelector('.nud');if(!n||r.closest('.pane'))continue;
+  const b=Object.assign(document.createElement('button'),{type:'button',textContent:'▾',ariaLabel:'Show slider'});
+  b.onclick=e=>{e.preventDefault();b.textContent=l.classList.toggle('open')?'▴':'▾'};n.append(b)}
+ $('dir').addEventListener('change',()=>$('circ').hidden=$('dir').value!=='c');
+})();
+</script>
+<script>
+(()=>{
+const el=(tag,o)=>Object.assign(document.createElement(tag),o),btn=(t,f,o)=>el('button',{type:'button',textContent:t,onclick:f,...o});
+const wrap=id=>{const l=$(id).closest('label');return l.parentNode.classList.contains('hw')?l.parentNode:l};
+let timer;const toast=el('div',{id:'toast',hidden:true,role:'alert'});document.body.append(toast);
+const warn=t=>{toast.textContent=t;toast.hidden=false;clearTimeout(timer);timer=setTimeout(()=>toast.hidden=true,2500)};
+
+/* built-in sample picture: a house */
+const c=mk(800,600),g=c.getContext('2d'),box=(col,...r)=>{g.fillStyle=col;g.fillRect(...r)},shape=(col,p)=>{g.fillStyle=col;g.beginPath();p.forEach(q=>g.lineTo(...q));g.fill()};
+box('#8fd3ff',0,0,800,600);box('#5cbf60',0,470,800,130);g.fillStyle='#ffd23f';g.beginPath();g.arc(680,100,55,0,7);g.fill();
+box('#a0522d',540,130,55,130);box('#ffb85c',200,270,400,250);shape('#e5484d',[[160,285],[400,90],[640,285]]);
+box('#6b3fa0',360,380,90,140);for(const x of[240,490]){box('#fff',x,320,80,80);box('#3b82f6',x+8,328,64,64);box('#fff',x+36,328,8,64)}
+img=c;cut.width=800;cut.height=600;draw();let sample=make();if(sample)parts={A,B};
+const up=$('img').onchange;
+$('img').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!sample)return up(e);
+ const i=new Image();i.onload=()=>{sample=false;img=i;const k=Math.min(1,1400/Math.max(i.width,i.height));cut.width=i.width*k;cut.height=i.height*k;stroke=[];draw();parts=path()&&make()?{A,B}:null};i.src=URL.createObjectURL(f)};
+$('t2').onclick=()=>parts?tab(2):warn('Please complete the previous step first: press "Use in puzzle".');
+const oldTab=tab;tab=n=>{oldTab(n);document.body.classList.toggle('p2',n===2)};
+
+/* preview: play over it, export beside it */
+const pv=$('stage').closest('.pv'),frame=$('stage').parentNode,side=pv.nextElementSibling,row=$('play').parentNode;
+side.id='side';frame.append($('play'),$('rec'));(row.closest('.hw')||row).hidden=true;
+
+/* four main tabs */
+const d=id=>$(id).closest('details'),bg=d('ratio'),move=d('style'),time=d('len'),exi=d('ex'),pic=d('scale'),obj=d('padd'),vo=d('voice');
+const groups={main:[pic,move,bg,time],ex:[exi],obj:[obj],voice:[vo]},panes={},mb={},nav=el('div',{id:'mt'});
+let cur='main',reopen=false;const slot={};
+for(const[k,t]of[['main','Main'],['ex','Extra Image'],['obj','Extra Object'],['voice','Voice']]){
+ panes[k]=el('div',{hidden:true});panes[k].append(...groups[k]);side.append(panes[k]);nav.append(mb[k]=btn(t,()=>show(k)))}
+[pic,move,bg,time,exi,obj,vo].forEach(x=>x.open=true);pv.append($('msg'),$('out'),nav);
+function show(k){
+ if(cur==='obj'&&k!=='obj'&&plate.edit){reopen=true;plateState(true,false)}
+ if(k==='obj'&&reopen){reopen=false;halt();plateState(true,true)}
+ cur=k;for(const n in panes){panes[n].hidden=n!==k;mb[n].className=n===k?'on':''}
+ $('puzzle').classList.toggle('obj',k==='obj');side.scrollTop=0;
+ if(k==='main'){(slot.main||panes.main).append(pic);control('pz')}
+ if(k==='ex'){(slot.ex||panes.ex).append(pic);control('ex')}
+}
+
+/* Puzzle image / Extra image switch, then five adjustment tabs */
+const sw=el('div',{className:'kinds'}),sb={pz:btn('Puzzle image',()=>{show('main');slot.go?.main(0)}),ex:btn('Extra image',()=>{show('ex');slot.go.ex(1)})};
+sw.append(sb.pz,sb.ex);wrap('ctl').hidden=true;
+const adj=el('div'),bar=el('div',{className:'tabs'}),tabs=[];adj.append(bar);
+for(const[name,node]of[['Size',wrap('scale')],['Left/Right',wrap('posx')],['Up/Down',wrap('posy')],['Rotate',wrap('prot')],['Angles',$('chips')]]){
+ node.querySelectorAll('[aria-label="Show slider"]').forEach(x=>x.remove());
+ const p=el('div',{className:'pane',hidden:true});p.append(node);adj.append(p);
+ const b=btn(name,()=>{const open=p.hidden;tabs.forEach(([x,y])=>{x.classList.remove('sel');y.hidden=true});p.hidden=!open;b.classList.toggle('sel',open)});
+ tabs.push([b,p]);bar.append(b)}
+pic.querySelector('summary').after(sw,adj);
+const mark=()=>{for(const k in sb)sb[k].className=ctl===k?'on':''},oldControl=control;
+control=k=>{oldControl(k);mark();if((cur==='main'||cur==='ex')&&cur!==(k==='ex'?'ex':'main'))show(k==='ex'?'ex':'main')};
+
+/* Text / Upload image cards */
+const kinds=el('div',{className:'kinds'}),kb={};
+const paint=()=>{for(const k in kb)kb[k].className=$('kind').value===k?'on':''};
+for(const[k,t]of[['plate','Text'],['img','Upload image']])kinds.append(kb[k]=btn(t,()=>{$('kind').value=k;$('kind').dispatchEvent(new Event('change'));paint()}));
+const kl=$('kind').closest('label');kl.before(kinds);kl.hidden=true;paint();
+
+/* object preview lock, locked by default */
+let held=true;const place=$('pplace'),down=place.onpointerdown,mv=place.onpointermove;
+const lb=btn('',()=>{held=!held;lockUi()});
+const lockUi=()=>{lb.textContent=held?'🔒 Locked (tap to unlock)':'🔓 Unlocked: drag to move';lb.className=held?'':'on';place.style.touchAction=held?'auto':'none'};
+place.onpointerdown=e=>{if(!held)down(e)};place.onpointermove=e=>{if(!held)mv(e)};$('pin').append(lb);lockUi();
+
+/* pendulum */
+$('dir').addEventListener('change',()=>$('pend').hidden=!swing());
+$('ppause').onclick=()=>$('play').onclick();
+
+/* prerequisites */
+const needs=[];
+const need=(node,ok,msg)=>{node.addEventListener('click',e=>{if(!ok()){e.preventDefault();warn(msg)}});needs.push([node,ok])};
+const span=(n,tag='span')=>{const w=el(tag);n.before(w);w.append(n);return w};
+need(adj,()=>ctl!=='ex'||!!exImg,'Please upload an extra image first (Extra Image tab).');
+need(span($('noex')),()=>!!exImg,'Please upload an extra image first.');
+need(span($('novoice')),()=>!!voice,'Please add or record audio first.');
+need(span($('fxtry')),()=>!!$('fx').value,'Please choose a sound first.');
+for(const n of[$('use'),$('dlA').parentNode])need(span(n),()=>!!(img&&path()),'Please draw the mask on the picture first.');
+(function check(){
+ for(const x of needs){const[n,ok]=x,bad=!ok();if(x[2]!==bad){x[2]=bad;n.classList.toggle('need',bad);n.querySelectorAll('input,button').forEach(e=>e.disabled=bad)}}
+ const p=swing();for(const id of['style','hold','reps']){const l=$(id).closest('label');if(p){l.classList.add('off');l.querySelectorAll('input,select,button').forEach(e=>e.disabled=true)}else if(id!=='reps'){l.classList.remove('off');l.querySelectorAll('input,select,button').forEach(e=>e.disabled=false)}}
+ if(p)$('tinfo').textContent='Pendulum swings without stopping. The picture matches each time it passes the middle.';
+ requestAnimationFrame(check)})();
+show('main');
+
+/* step 1: rail beside the picture, three tabs */
+const frame1=cut.parentNode,pv1=frame1.closest('.pv'),work=el('div',{id:'work'}),rail=el('div',{id:'rail'});
+frame1.before(work);work.append(rail,frame1);
+const oldRow=$('lock').parentNode,det=[d('img'),d('rot'),d('dlA')],tb=[];
+const open1=n=>det.forEach((x,i)=>{x.hidden=i!==n;x.open=true;tb[i].className=i===n?'on':''});
+[['⚙','Setup'],['🎚','Adjust'],['💾','Save']].forEach(([ic,t],i)=>rail.append(tb[i]=btn('',()=>open1(i),{innerHTML:ic+'<br>'+t})));
+rail.append($('lock'),$('use').parentNode);(oldRow.closest('.hw')||oldRow).hidden=true;
+$('use').innerHTML='✔<br>Use in<br>Puzzle';alertMsg=()=>warn('Please draw the mask on the picture first.');
+$('dlA').textContent='⬇ Download part A';$('dlB').textContent='⬇ Download part B';open1(0);
+
+/* Stretch / Rotate / Resize */
+const abar=el('div',{className:'tabs'}),adjust=el('div'),at=[];adjust.append(abar);
+for(const[t,id]of[['Stretch','stretch'],['Rotate','rot'],['Resize','size']]){
+ const p=el('div',{className:'pane',hidden:true}),node=wrap(id);node.querySelectorAll('[aria-label="Show slider"]').forEach(x=>x.remove());p.append(node);adjust.append(p);
+ const b=btn(t,()=>at.forEach(([x,y])=>{x.classList.toggle('sel',x===b);y.hidden=x!==b}));at.push([b,p]);abar.append(b)}
+det[1].querySelector('.two').replaceWith(adjust);at[1][0].click();
+
+/* mask lock: blocks mask choice and adjustment only */
+const guarded=[$('icons'),adjust,$('sbox'),$('cbox')].map(n=>{const w=el('div');n.before(w);w.append(n);w.addEventListener('click',()=>{if(locked)warn('The mask is locked. Unlock it first.')});return w});
+const lockOld=$('lock').onclick,lockLook=()=>{$('lock').innerHTML=locked?'🔒<br>Locked':'🔓<br>Lock';guarded.forEach(w=>w.classList.toggle('need',locked))};
+$('lock').onclick=()=>{lockOld();lockLook()};lockLook();
+
+/* confirm (✓) or cancel (✕) every slider and number change; unconfirmed changes are dropped */
+const base=new Map(),ctrls=[...document.querySelectorAll('input[type=range],input[type=number]')];
+const restore=i=>{const v=base.get(i);base.delete(i);if(v===undefined||v===i.value)return false;if(i.id==='prot')turn(+v);else{i.value=v;i.dispatchEvent(new Event('input'))}return true};
+const revert=()=>{};
+const marks=ctrls.map(i=>{
+ const host=i.closest('.step')||i.closest('label').querySelector('.nud'),
+ y=btn('✓',e=>{e.preventDefault();base.delete(i)},{className:'ok',ariaLabel:'Apply'}),n=btn('✕',e=>{e.preventDefault();restore(i)},{className:'no',ariaLabel:'Cancel'});
+ host.append(y,n);
+ const scope=i.closest('label'),note=e=>{if(!base.has(i)||base.get(i)===i.value)if(e.target!==y&&e.target!==n)base.set(i,i.value)};
+ for(const t of['pointerdown','keydown','click'])scope.addEventListener(t,note,true);
+ return[i,y,n]});
+for(const t of['pointerdown','click'])$('chips').addEventListener(t,()=>{const i=$('prot');if(!base.has(i)||base.get(i)===i.value)base.set(i,i.value)},true);
+document.addEventListener('click',e=>{if(e.target.closest('.tabs button,#mt button,#icons button,.kinds button,#rail button,#rec,#pdone,#padd,#dlA,#dlB'))revert()},true);
+$('stage').addEventListener('pointerdown',revert,true);
+const ctlWas=control;control=k=>{if(k!==ctl){restore($('prot'));base.clear()}ctlWas(k)};
+$('avol').addEventListener('input',()=>{if(liveGain)liveGain.gain.value=+$('avol').value});
+
+/* direction and style pickers: one scrolling row instead of dropdowns */
+const bars=[];
+for(const[id,icons]of[['style',['→','⇄','➰','🐢','🎲']],['mover',['🅰','🅱','⇆']],['dir',['↔','↕','↘','↗','∞','○','◡']],['cside',['↓','↑','←','→']],['pd',['→','←']],['pshape',['▭','▢','⬭']],['pfont',['Aa','Aa','Aa','Aa']]]){
+ const sel=$(id),bar=el('div',{className:'bar'}),names=id==='style'?['One way','Back','Spring','Slow','Jumps']:null;
+ [...sel.options].forEach((o,k)=>bar.append(btn('',()=>{sel.value=o.value;sel.dispatchEvent(new Event('input'));sel.dispatchEvent(new Event('change'))},{innerHTML:'<b>'+icons[k]+'</b>'+(names?names[k]:o.textContent),title:o.textContent})));
+ wrap(id).after(bar);sel.hidden=true;bars.push([sel,bar])}
+
+/* lock icon beside the object preview */
+const stack=el('div');stack.append($('pview'),$('pplace'));$('pin').prepend(stack);
+const icon=()=>{lb.textContent=held?'🔒':'🔓';lb.ariaLabel=held?'Locked. Tap to unlock':'Unlocked. Tap to lock'};lb.addEventListener('click',icon);icon();
+
+/* angle badges */
+const badge=host=>{const b=el('span',{className:'badge'});host.append(b);return b},b1=badge(frame1),b2=badge($('stage').parentNode),b3=badge(stack);
+(function tick(){
+ for(const[i,y,n]of marks){const dirty=base.has(i)&&base.get(i)!==i.value;y.hidden=n.hidden=!dirty}
+ for(const[sel,bar]of bars)[...bar.children].forEach((b,k)=>{b.disabled=sel.disabled;b.className=sel.selectedIndex===k?'on':''});
+ b1.textContent='⟳ '+$('rot').value+'°';b2.textContent=(ctl==='ex'?'Extra ':'Picture ')+'⟳ '+Math.round(layers[ctl].prot)+'°';b3.textContent='⟳ '+$('pang').value+'°';
+ $('puzzle').classList.toggle('obj',cur==='obj'&&plate.edit);requestAnimationFrame(tick)})();
+$('stage').parentNode.append($('time'));
+
+/* voice: record, listen, then use or discard */
+const player=el('audio',{controls:true,style:'width:100%'}),review=el('div',{hidden:true});let take,rec,clock;
+const fallback=el('input',{type:'file',accept:'audio/*,.amr,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.webm,.3ga',hidden:true});fallback.setAttribute('capture','');
+const got=blob=>{take=blob;player.src=URL.createObjectURL(blob);review.hidden=false;$('vstat').textContent='Listen, then use or discard the recording.'};
+const rrow=el('div',{className:'row'});rrow.append(btn('✓ Use recording',()=>{useAudio(take);review.hidden=true},{className:'main'}),btn('Discard',()=>{review.hidden=true;player.removeAttribute('src');$('vstat').textContent='Recording discarded.'}));
+review.append(player,rrow);$('vstat').after(review,fallback);fallback.onchange=()=>{const f=fallback.files[0];fallback.value='';if(f){help.hidden=true;useAudio(f)}};
+$('mic').textContent='🎤 Record voice';
+$('mic').onclick=async()=>{
+ if(rec){if(rec.state!=='inactive')rec.stop();return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){$('vstat').textContent='Direct recording is blocked here. Opening your device recorder or file picker.';fallback.click();return}
+ rec={state:'inactive'};
+ try{
+  const st=await navigator.mediaDevices.getUserMedia({audio:true}),chunks=[],r=new MediaRecorder(st);
+  r.ondataavailable=e=>chunks.push(e.data);
+  r.onstop=()=>{clearInterval(clock);st.getTracks().forEach(t=>t.stop());rec=null;halt();$('mic').textContent='🎤 Record voice';got(new Blob(chunks,{type:r.mimeType}))};
+  halt();r.start();rec=r;review.hidden=true;$('mic').textContent='⏹ Stop recording';
+  let sec=0;const tell=()=>$('vstat').textContent='● Recording '+(sec++)+' s';tell();clock=setInterval(tell,1000);
+ }catch(e){rec=null;$('vstat').textContent=e.name==='NotAllowedError'?'Microphone permission was denied. Allow it in browser settings, or choose an audio file.':'Microphone could not start. Open this file in Chrome or Safari.'}
+};
+
+/* autoplay on movement choice */
+for(const id of['style','mover','dir','cside','pd'])$(id).addEventListener('change',()=>{if(start())say('Playing. Tap the preview to stop.')});
+
+/* sliders: ✓ ✕ on the title row, or below the slider inside tabbed groups */
+for(const[i,y,n]of marks)if(i.type==='range'){const a=el('span',{className:'act'});a.append(y,n);
+ if(i.closest('.pane'))i.after(a);else i.closest('label').querySelector('.nud').append(a)}
+
+/* font buttons show their own typeface */
+for(const[sel,bar]of bars)if(sel.id==='pfont')[...sel.options].forEach((o,k)=>bar.children[k].querySelector('b').style.fontFamily=o.value);
+
+/* sub-tabs */
+slot.go={};
+const tabset=(key,host,list,before)=>{const nav=el('div',{className:'sub'}),boxes=[],bs=[];
+ const go=n=>boxes.forEach((x,i)=>{x.hidden=i!==n;bs[i].className=i===n?'on':''});
+ list.forEach(([icon,name,nodes],i)=>{const x=el('div');x.append(...nodes);boxes.push(x);bs.push(btn('',()=>go(i),{innerHTML:'<b>'+icon+'</b>'+name}));nav.append(bs[i])});
+ before?before.before(nav,...boxes):host.append(nav,...boxes);go(0);slot.go[key]=go;return{boxes,bs,go}};
+const m=tabset('main',panes.main,[['🖼','Picture',[pic]],['↔','Movement',[move]],['🎨','Background',[bg]],['⏱','Timing',[time]]]);
+const x=tabset('ex',panes.ex,[['📤','Upload',[exi]],['🎛','Adjust',[]]]);
+slot.main=m.boxes[0];slot.ex=x.boxes[1];
+const v=tabset('voice',panes.voice,[['🎙','Add audio',[vo]],['✂️','Edit and mix',[$('editor'),wrap('adelay'),wrap('arate'),wrap('avol')]]]);
+const setV=setVoice;setVoice=b=>{setV(b);v.go(1)};
+
+const inner=$('pwarn').nextElementSibling,place2=[inner];
+for(let p=inner.nextElementSibling;p&&p.classList.contains('pane');p=p.nextElementSibling)place2.push(p);
+inner.lastElementChild.remove(); /* Margin moves to Style */
+const tl=$('ptext').closest('label'),styleBox=el('div'),mg=el('div',{className:'pane'});
+mg.append($('pmx').closest('label'),$('pmy').closest('label'));
+styleBox.append(...[...$('design').children].filter(n=>n!==tl),mg);
+const o=tabset('obj',$('pbox'),[['✏️','Content',[kinds,kl,$('upl'),$('design')]],['🎨','Style',[styleBox]],['📐','Place',place2]],$('pdone').parentNode);
+const styleTab=()=>{const img=$('kind').value==='img';o.bs[1].hidden=img;if(img&&!o.boxes[1].hidden)o.go(0)};
+$('kind').addEventListener('change',styleTab);styleTab();
+for(const d0 of[pic,move,bg,time,exi,obj,vo])d0.querySelector('summary').addEventListener('click',e=>{if(!e.target.closest('.i'))e.preventDefault()});
+
+/* sections on the left of the preview; Export above Full screen on the right */
+const fr=stage.parentNode,w2=el('div',{id:'work2'}),tools=el('div',{id:'tools'});
+fr.before(w2);tools.append($('rec'),fr.querySelector('.fs'));w2.append(nav,fr,tools);
+for(const[k,ic2]of[['main','🏠'],['ex','🖼'],['obj','🏷'],['voice','🎙']])mb[k].innerHTML='<b>'+ic2+'</b>'+mb[k].textContent;
+
+/* four audio actions in one row */
+$('hear').parentNode.id='acts';
+for(const[id,ic3]of[['hear','▶'],['keep','✂'],['del','🗑'],['undo','↶']])$(id).innerHTML='<b>'+ic3+'</b>'+$(id).textContent;
+
+/* microphone permission */
+const help=el('div',{className:'help',hidden:true}),htxt=el('p'),hrow=el('div',{className:'row'});
+hrow.append(btn('Try again',()=>$('mic').click()),btn('Use device recorder or file',()=>fallback.click()));help.append(htxt,hrow);$('vstat').after(help);
+const explain=t=>{htxt.textContent=t;help.hidden=false;$('vstat').textContent='Recording did not start.'};
+const DENIED='Microphone access is blocked. Chrome: tap the icon beside the address, open Permissions, set Microphone to Allow. iPhone Safari: open the page menu, Website Settings, Microphone, Allow. Also check that your phone settings let the browser use the microphone. Then tap Try again.';
+const NONE='Recording is not available here'+(location.protocol.startsWith('http')?'':' because the app is opened as a local file ('+location.protocol+')')+'. Open it in Chrome or Safari from an https address or http://localhost, or use your device recorder.';
+$('mic').onclick=async()=>{
+ if(rec){if(rec.state!=='inactive')rec.stop();return}
+ help.hidden=true;
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return explain(NONE);
+ rec={state:'inactive'};let st;
+ try{
+  $('vstat').textContent='If your browser asks, tap Allow to use the microphone.';
+  st=await navigator.mediaDevices.getUserMedia({audio:true});
+  const chunks=[],r=new MediaRecorder(st);
+  r.ondataavailable=e=>chunks.push(e.data);
+  r.onstop=()=>{clearInterval(clock);st.getTracks().forEach(t=>t.stop());rec=null;halt();$('mic').textContent='🎤 Record voice';const blob=new Blob(chunks,{type:r.mimeType});blob.size?got(blob):explain('The microphone opened but no sound was captured. Close other apps using it and try again.')};
+  halt();r.start();rec=r;review.hidden=true;$('mic').textContent='⏹ Stop recording';
+  let sec=0;const tell=()=>$('vstat').textContent='● Recording '+(sec++)+' s';tell();clock=setInterval(tell,1000);
+ }catch(e){rec=null;st?.getTracks().forEach(t=>t.stop());
+  explain(e.name==='NotAllowedError'||e.name==='SecurityError'?DENIED:e.name==='NotFoundError'?'No microphone was found. Connect one, or choose an audio file.':e.name==='NotReadableError'?'The microphone is busy or blocked by your phone. Close other apps using it, check the browser app has microphone permission, then try again.':NONE+' ('+e.name+')')}
+};
+
+/* angles apply only after ✓: leaving the control drops an unconfirmed change */
+const angles=['rot','prot','pang','ptilt','pa'];
+document.addEventListener('click',e=>{if(e.target.closest('.tabs button,.sub button,.kinds button,#mt button,#icons button,#rail button,#rec,#pdone,#padd,#dlA,#dlB'))angles.forEach(id=>restore($(id)))},true);
+$('dir').addEventListener('change',()=>restore($('pa')));
+
+/* the Angles tab shows the same rotate slider and ✓ ✕ above its presets */
+const turnBox=wrap('prot');
+tabs[4][0].addEventListener('click',()=>tabs[4][1].prepend(turnBox));
+tabs[3][0].addEventListener('click',()=>tabs[3][1].append(turnBox));
+
+/* pendulum: four tabs */
+const pnav=el('div',{className:'sub'}),pboxes=[],pbtns=[];
+const pgo=n=>pboxes.forEach((x,i)=>{x.hidden=i!==n;pbtns[i].className=i===n?'on':''});
+[['⇆','First swing','pd'],['∠','Swing angle','pa'],['↔','Left / right','pvx'],['↕','Up / down','pvy']].forEach(([ic4,name,id],i)=>{
+ const box=el('div',{className:'pane'}),node=wrap(id),more=node.nextElementSibling;
+ node.querySelectorAll('[aria-label="Show slider"]').forEach(x=>x.remove());
+ box.append(node);if(id==='pd')box.append(more);
+ const act=node.querySelector('.act');if(act)node.querySelector('input').after(act);
+ pboxes.push(box);pbtns.push(btn('',()=>pgo(i),{innerHTML:'<b>'+ic4+'</b>'+name}));pnav.append(pbtns[i])});
+$('pend').prepend(pnav,...pboxes);pgo(0);
+
+/* sound effect volume: independent of the voice volume */
+const fv=$('fxvol'),fl=fv.closest('label');
+fl.classList.add('open');const arrow=fl.querySelector('[aria-label="Show slider"]');if(arrow)arrow.textContent='▴';
+fv.addEventListener('input',()=>fxLive.forEach(n=>n.gain.value=+fv.value));
+fv.addEventListener('change',audition);
+
+/* extra object: note and buttons side by side */
+const obtns=$('padd').parentNode,note=obtns.previousElementSibling,line=el('div',{id:'oline'});
+note.textContent='Number plate, phone, garment and more. Appears only when the picture is complete.';
+note.before(line);line.append(note,obtns);
+
+/* each section handles only its own image */
+sw.hidden=true;
+
+/* step 1: full screen belongs to the preview */
+frame1.append(rail.parentNode.querySelector('.fs')||document.querySelector('#studio .fs'));
+show('main');
+})();
+</script>
+<style>/* compact sticky sub-tabs */
+#side>div>.sub{position:sticky;top:0;z-index:3;background:var(--bg);margin:0 0 6px;padding:4px 0;overflow-x:auto}
+.sub button{display:flex;flex:1 0 auto;align-items:center;justify-content:center;gap:4px;min-height:38px;padding:4px 7px!important;white-space:nowrap}
+.sub b{display:inline;font-size:14px}
+/* background patterns */
+#pats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#pats button{padding:4px 2px;font-size:10px}#pats canvas{display:block;width:30px;height:40px;margin:0 auto 2px;border-radius:4px}
+label:has(>#bgpos),label:has(>#bgsoft){display:flow-root;clear:both}
+#bgprev{display:block;width:auto;height:130px;margin:8px auto;border-radius:8px}
+/* puzzle full screen: preview and progress bar only */
+#puzzle .pv.full{z-index:50;padding:0;background:#000}
+#puzzle .pv.full>#work2{position:absolute;inset:env(safe-area-inset-top,0px) 0 calc(env(safe-area-inset-bottom,0px) + 22px);align-items:center}
+#puzzle .pv.full #work2 #mt{display:none}
+#puzzle .pv.full .frame{height:100%;display:flex;align-items:center;justify-content:center}
+#puzzle .pv.full #stage{max-width:100%;max-height:100%!important}
+#puzzle .pv.full #tools{position:absolute;top:8px;right:8px;width:auto;z-index:4}
+#puzzle .pv.full>#bar{display:block!important;position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);height:8px;margin:0;background:#fff5;box-shadow:0 0 0 1px #000}
+</style>
+</body></html>
